@@ -54,7 +54,7 @@ namespace wall_aca_backend.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AuthToken");
+                    b.ToTable("Tokens");
                 });
 
             modelBuilder.Entity("wall_aca_backend.Entities.User", b =>

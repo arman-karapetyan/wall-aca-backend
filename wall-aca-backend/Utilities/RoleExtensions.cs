@@ -21,4 +21,22 @@ public static class RoleExtensions
             if (roleFlags.HasFlag(value)) yield return value;
         }
     }
+
+    public static string GetPrimaryRoleName(this RoleFlags flags)
+    {
+        if (flags.HasFlag(RoleFlags.Admin)) return nameof(RoleFlags.Admin);
+        if (flags.HasFlag(RoleFlags.Moderator)) return nameof(RoleFlags.Moderator);
+        if (flags.HasFlag(RoleFlags.User)) return nameof(RoleFlags.User);
+        return nameof(RoleFlags.None);
+    }
+    
+    public static RoleFlags GetRoleFlags(this int roleFlags)
+    {
+        return (RoleFlags)roleFlags;
+    }
+    
+    public static int ToRoleFlagsInt(this RoleFlags roleFlags)
+    {
+        return (int)roleFlags;
+    }
 }

@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using wall_aca_backend.Data;
 using wall_aca_backend.Dtos.Auth;
+using wall_aca_backend.Entities;
+using wall_aca_backend.Models;
 using wall_aca_backend.Services.Password;
+using wall_aca_backend.Services.Token;
 using wall_aca_backend.Utilities;
 
 namespace wall_aca_backend.Controllers;
@@ -13,11 +16,13 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _dbContext;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ITokenService _tokenService;
 
-    public AuthController(AppDbContext dbContext, IPasswordHasher passwordHasher)
+    public AuthController(AppDbContext dbContext, IPasswordHasher passwordHasher,ITokenService tokenService)
     {
         _dbContext = dbContext;
         _passwordHasher = passwordHasher;
+        _tokenService = tokenService;
     }
 
     [HttpPost("register")]
@@ -27,7 +32,7 @@ public class AuthController : ControllerBase
         if (await _dbContext.Users.AnyAsync(u => u.Username == normalizedUsername,
                 cancellationToken: cancellationToken))
         {
-            return BadRequest("Username already taken.");
+            return BadRequest(ApiResponse<UserDto>.Fail("Username already taken."));
         }
 
         var hash = _passwordHasher.Hash(dto.Password);
@@ -38,7 +43,7 @@ public class AuthController : ControllerBase
         var user = Entities.User.Create(normalizedUsername, hash, roleFlags);
         _dbContext.Users.Add(user);
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return Ok("User registered successfully.");
+        return Ok(ApiResponse<UserDto>.Ok(null, "User registered successfully."));
     }
 
     [HttpPost("login")]
@@ -49,10 +54,13 @@ public class AuthController : ControllerBase
         if (user == null || !_passwordHasher.Verify(dto.Password, user.PasswordHash))
             return Unauthorized("Invalid credentials.");
 
-        var response = new AuthResponseDto()
+        var result = await _tokenService.GenerateTokenAsync(user, cancellationToken);
+        var response = new AuthResponseDto
         {
-            Username = user.Username
+            Token = result.Token,
+            Expires = result.Expiration
         };
+        
         return Ok(response);
     }
 }

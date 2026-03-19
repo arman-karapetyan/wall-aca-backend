@@ -12,7 +12,7 @@ public class TokenAuthorizeAttribute : Attribute, IAsyncActionFilter
         var token = context.HttpContext.Request.Headers["Authorization"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(token))
         {
-            context.Result = new ForbidResult("Authorization header is missing or invalid.");
+            context.Result = new JsonResult(new { message = "Token not provided." });
             return;
         }
 
@@ -20,7 +20,7 @@ public class TokenAuthorizeAttribute : Attribute, IAsyncActionFilter
         var principal = tokenService.ValidateToken(token.Trim());
         if (principal == null)
         {
-            context.Result = new ForbidResult("Invalid or expired token.");
+            context.Result = new JsonResult(new { message = "Invalid or expired token." });
             return;
         }
 
