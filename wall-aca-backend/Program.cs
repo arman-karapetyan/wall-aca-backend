@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using wall_aca_backend.Data;
 using wall_aca_backend.Filters;
+using wall_aca_backend.Middleware;
 using wall_aca_backend.Services.Password;
 using wall_aca_backend.Services.Token;
 using wall_aca_backend.Settings;
@@ -67,6 +68,7 @@ public class Program
         builder.Services.AddControllers();
 
         var app = builder.Build();
+        app.UseMiddleware<ExceptionHandlingMiddleware>();
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())

@@ -1,4 +1,4 @@
-namespace wall_aca_backend.Dtos.Auth;
+namespace wall_aca_backend.Dtos.Users;
 
 public class UserDto
 {

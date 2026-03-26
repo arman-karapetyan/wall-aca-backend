@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using wall_aca_backend.Models;
 using wall_aca_backend.Services.Token;
 
 namespace wall_aca_backend.Filters;
@@ -12,7 +13,7 @@ public class TokenAuthorizeAttribute : Attribute, IAsyncActionFilter
         var token = context.HttpContext.Request.Headers["Authorization"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(token))
         {
-            context.Result = new JsonResult(new { message = "Token not provided." });
+            context.Result = new JsonResult(ApiResponse.Fail("Authorization Token not provided."));
             return;
         }
 
@@ -20,7 +21,7 @@ public class TokenAuthorizeAttribute : Attribute, IAsyncActionFilter
         var principal = tokenService.ValidateToken(token.Trim());
         if (principal == null)
         {
-            context.Result = new JsonResult(new { message = "Invalid or expired token." });
+            context.Result = new JsonResult(ApiResponse.Fail("Invalid or expired token."));
             return;
         }
 

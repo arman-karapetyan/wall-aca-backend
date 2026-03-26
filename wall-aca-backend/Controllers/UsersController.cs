@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using wall_aca_backend.Data;
 using wall_aca_backend.Dtos.Auth;
 using wall_aca_backend.Dtos.Users;
+using wall_aca_backend.Entities;
 using wall_aca_backend.Filters;
+using wall_aca_backend.Models;
 using wall_aca_backend.Utilities;
 
 namespace wall_aca_backend.Controllers;
@@ -25,29 +27,42 @@ public class UsersController : ControllerBase
 
     [HttpGet]
     [RoleAuthorize(RoleFlags.Admin, RoleFlags.Moderator)]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<UserDto>>),StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse),StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
+        var currentUserId = User.GetCurrentUserId();
+        if (currentUserId == null)
+        {
+            return Unauthorized(ApiResponse.Fail("Invalid user."));
+        }
         var users = await _dbContext.Users
             .AsNoTracking()
             .OrderBy(u => u.CreateAt)
             .ToListAsync(cancellationToken);
-        return Ok(_mapper.Map<IEnumerable<UserDto>>(users));
+        var mappedUsers = _mapper.Map<IEnumerable<UserDto>>(users);
+        return Ok(ApiResponse<IEnumerable<UserDto>>.Ok(mappedUsers, "Users retrieved successfully."));
     }
 
     [HttpPut("{id:guid}/role")]
     [RoleAuthorize(RoleFlags.Admin, RoleFlags.Moderator)]
+    [ProducesResponseType(typeof(ApiResponse),StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse),StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse),StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse),StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse),StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetRole(Guid id, [FromBody] SetUserRoleRequestDto dto,
         CancellationToken cancellationToken)
     {
         var currentUserId = User.GetCurrentUserId();
         if (currentUserId == null)
         {
-            return Unauthorized("Invalid user.");
+            return Unauthorized(ApiResponse.Fail("Invalid user."));
         }
 
         if (id.Equals(currentUserId))
         {
-            return BadRequest("You cannot change your own role.");
+            return BadRequest(ApiResponse.Fail("You cannot change your own role."));
         }
 
         var baseRole = dto.Role;
@@ -55,23 +70,23 @@ public class UsersController : ControllerBase
 
         if (baseRole == RoleFlags.None || !allowed.Contains(baseRole))
         {
-            return BadRequest("Invalid role. Use: User, Moderator, Admin.");
+            return BadRequest(ApiResponse.Fail("Invalid role. Use: User, Moderator, Admin."));
         }
 
         var currentIsAdmin = User.IsInRole(nameof(RoleFlags.Admin));
         if (baseRole == RoleFlags.Admin && !currentIsAdmin)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, "Only Admin can assign Admin role.");
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Only Admin can assign Admin role."));
         }
 
         var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id.Equals(id), cancellationToken);
         if (user == null)
         {
-            return NotFound("User not found.");
+            return NotFound(ApiResponse.Fail($"User: {id} not found."));
         }
 
         user.RoleFlags = baseRole.GetExpandedFlags().ToRoleFlagsInt();
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return Ok("Role updated successfully.");
+        return Ok(ApiResponse.Ok("Role updated successfully."));
     }
 }

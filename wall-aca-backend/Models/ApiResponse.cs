@@ -6,29 +6,43 @@ public class ApiError
     public string Message { get; set; }
 }
 
-public class ApiResponse<T>
+public class ApiResponse
 {
-    public bool Success { get; set; }
-    public string? Message { get; set; }
-    public T? Data { get; set; }
-    public List<ApiError>? Errors { get; set; }
+    public bool Success { get; protected set; }
+    public string? Message { get; protected set; }
+    public List<ApiError>? Errors { get; protected set; }
 
-    private ApiResponse()
+    protected ApiResponse()
     {
     }
 
-    public static ApiResponse<T> Ok(T data, string? message = null) => new()
+    public static ApiResponse Ok(string? message = null) => new()
     {
         Success = true,
         Message = message,
-        Data = data
     };
 
-    public static ApiResponse<T> Fail(string? message = null, List<ApiError>? errors = null) =>
+    public static ApiResponse Fail(string? message = null, List<ApiError>? errors = null) =>
         new()
         {
             Success = false,
             Message = message,
             Errors = errors
         };
+}
+
+public class ApiResponse<T> : ApiResponse
+{
+    public T? Data { get; private set; }
+
+    private ApiResponse()
+    {
+    }
+
+    public static ApiResponse<T> Ok(T? data = default, string? message = null) => new()
+    {
+        Success = true,
+        Message = message,
+        Data = data
+    };
 }
