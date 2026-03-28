@@ -10,15 +10,26 @@ public class TokenAuthorizeAttribute : Attribute, IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        var token = context.HttpContext.Request.Headers["Authorization"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(token))
+        var authorizationHeader = context.HttpContext.Request.Headers["Authorization"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(authorizationHeader))
         {
             context.Result = new JsonResult(ApiResponse.Fail("Authorization Token not provided."));
             return;
         }
 
+        var token = authorizationHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            ? authorizationHeader["Bearer ".Length..].Trim()
+            : authorizationHeader.Trim();
+
+
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            context.Result = new JsonResult(ApiResponse.Fail("Authorization Token not provided."));
+            return;
+        }
+        
         var tokenService = context.HttpContext.RequestServices.GetRequiredService<ITokenService>();
-        var principal = tokenService.ValidateToken(token.Trim());
+        var principal = tokenService.ValidateToken(token);
         if (principal == null)
         {
             context.Result = new JsonResult(ApiResponse.Fail("Invalid or expired token."));

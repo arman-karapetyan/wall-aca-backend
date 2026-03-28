@@ -1,10 +1,21 @@
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using wall_aca_backend.Settings;
 
 namespace wall_aca_backend.Filters;
 
 public class SwaggerAuthOperationFilter : IOperationFilter
 {
+    private readonly string _securitySchemeId;
+
+    public SwaggerAuthOperationFilter(IOptions<AuthSettings> authSettings)
+    {
+        _securitySchemeId = string.Equals(authSettings.Value.Type, AuthTypes.Jwt, StringComparison.OrdinalIgnoreCase)
+            ? "Bearer"
+            : "Token";
+    }
+
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
         context.ApiDescription.TryGetMethodInfo(out var methodInfo);
@@ -27,7 +38,7 @@ public class SwaggerAuthOperationFilter : IOperationFilter
         {
             [new OpenApiSecurityScheme
             {
-                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Token" }
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = _securitySchemeId }
             }] = Array.Empty<string>()
         });
     }

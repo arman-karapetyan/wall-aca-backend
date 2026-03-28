@@ -7,6 +7,7 @@ using wall_aca_backend.Middleware;
 using wall_aca_backend.Services.Password;
 using wall_aca_backend.Services.Token;
 using wall_aca_backend.Settings;
+using wall_aca_backend.Utilities;
 
 namespace wall_aca_backend;
 
@@ -17,6 +18,8 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.Configure<TokenSettings>(builder.Configuration.GetSection("TokenSettings"));
+        builder.Services.Configure<AuthSettings>(builder.Configuration.GetSection("Authentication"));
+        builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 
         var dbSection = builder.Configuration.GetSection("Database");
         var provider = dbSection.GetValue<string>("Provider") ?? "Sqlite";
@@ -36,34 +39,15 @@ public class Program
 
         builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
         builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
-        builder.Services.AddScoped<ITokenService, CustomTokenService>();
+        // builder.Services.AddScoped<ITokenService, CustomTokenService>();
         builder.Services.AddHttpContextAccessor();
 
+        builder.Services.AddConfiguredAuth(builder.Configuration);
+        
 
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
         builder.Services.AddEndpointsApiExplorer();
-        builder.Services.AddSwaggerGen(options =>
-        {
-            options.SwaggerDoc("v1",
-                new()
-                {
-                    Title = "wall-aca-backend",
-                    Version = "v1",
-                    Description = "Posts backend"
-                });
-
-            options.AddSecurityDefinition("Token", new OpenApiSecurityScheme
-            {
-                Description =
-                    "Custom token. Send token in Authorization header. Example: \"Authorization: your-token\"",
-                Name = "Authorization",
-                In = ParameterLocation.Header,
-                Type = SecuritySchemeType.ApiKey,
-                Scheme = "Token"
-            });
-            options.OperationFilter<SwaggerAuthOperationFilter>();
-            options.SchemaFilter<EnumSchemaFilter>();
-        });
+        builder.Services.AddConfiguredSwaggerAuth(builder.Configuration);
 
         builder.Services.AddControllers();
 
