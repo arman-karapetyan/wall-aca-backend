@@ -45,6 +45,9 @@ public static class DatabaseConfigurationExtensions
         var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
         var database = uri.AbsolutePath.TrimStart('/');
 
+        var str =
+            $"Host={uri.Host};Post={uri.Port};Username={username};Password={password};Database={database};SSL Mode=Require; Trust Server Certificate=true;";
+        Console.WriteLine(str);
         return
             $"Host={uri.Host};Post={uri.Port};Username={username};Password={password};Database={database};SSL Mode=Require; Trust Server Certificate=true;";
     }
