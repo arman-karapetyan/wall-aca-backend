@@ -44,11 +44,10 @@ public static class DatabaseConfigurationExtensions
         var username = Uri.UnescapeDataString(userInfo[0]);
         var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
         var database = uri.AbsolutePath.TrimStart('/');
+        var port = uri.Port > 0 ? uri.Port : 5432;
 
-        var str =
-            $"Host={uri.Host};Port={uri.Port};Username={username};Password={password};Database={database};SSL Mode=Require; Trust Server Certificate=true;";
-        Console.WriteLine(str);
-        return str;
+        return
+            $"Host={uri.Host};Port={port};Username={username};Password={password};Database={database};SSL Mode=Require; Trust Server Certificate=true;";
     }
     
     public static WebApplication ApplyConfiguredMigrations(this WebApplication app)
