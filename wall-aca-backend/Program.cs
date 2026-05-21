@@ -15,6 +15,7 @@ public class Program
 {
     public static void Main(string[] args)
     {
+        Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "true");
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.Configure<TokenSettings>(builder.Configuration.GetSection("TokenSettings"));
