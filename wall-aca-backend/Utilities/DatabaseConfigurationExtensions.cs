@@ -46,10 +46,9 @@ public static class DatabaseConfigurationExtensions
         var database = uri.AbsolutePath.TrimStart('/');
 
         var str =
-            $"Host={uri.Host};Post={uri.Port};Username={username};Password={password};Database={database};SSL Mode=Require; Trust Server Certificate=true;";
+            $"Host={uri.Host};Port={uri.Port};Username={username};Password={password};Database={database};SSL Mode=Require; Trust Server Certificate=true;";
         Console.WriteLine(str);
-        return
-            $"Host={uri.Host};Post={uri.Port};Username={username};Password={password};Database={database};SSL Mode=Require; Trust Server Certificate=true;";
+        return str;
     }
     
     public static WebApplication ApplyConfiguredMigrations(this WebApplication app)
