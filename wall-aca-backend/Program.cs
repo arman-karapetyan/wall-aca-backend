@@ -21,7 +21,7 @@ public class Program
         builder.Services.Configure<AuthSettings>(builder.Configuration.GetSection("Authentication"));
         builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
 
-        var dbSection = builder.Configuration.GetSection("Database");
+        /*var dbSection = builder.Configuration.GetSection("Database");
         var provider = dbSection.GetValue<string>("Provider") ?? "Sqlite";
         var connectionString = dbSection.GetSection("Sqlite")["ConnectionString"];
 
@@ -35,7 +35,12 @@ public class Program
             {
                 throw new Exception("Provider not supported");
             }
-        });
+        });*/
+
+        builder.Services.AddConfiguredDatabase(builder.Configuration);
+
+
+        builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection("Database"));
 
         builder.Services.AddAutoMapper(Assembly.GetExecutingAssembly());
         builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
@@ -43,7 +48,7 @@ public class Program
         builder.Services.AddHttpContextAccessor();
 
         builder.Services.AddConfiguredAuth(builder.Configuration);
-        
+
 
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
         builder.Services.AddEndpointsApiExplorer();
@@ -52,16 +57,22 @@ public class Program
         builder.Services.AddControllers();
 
         var app = builder.Build();
+        app.ApplyConfiguredMigrations();
         app.UseMiddleware<ExceptionHandlingMiddleware>();
 
         // Configure the HTTP request pipeline.
-        if (app.Environment.IsDevelopment())
+        // if (app.Environment.IsDevelopment())
         {
             app.UseSwagger();
             app.UseSwaggerUI();
         }
 
-        app.UseHttpsRedirection();
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHttpsRedirection();
+        }
+
+        app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
 
         app.MapControllers();
         app.Run();
